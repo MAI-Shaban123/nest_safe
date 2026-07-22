@@ -10,7 +10,7 @@ jobs:
         python-version: '3.11'
     - name: Build
       run: |
-        pip install flet requests pyinstaller
+        pip install flet flet-desktop requests pyinstaller
         pyinstaller --noconsole --onefile po.py
     - uses: actions/upload-artifact@v4
       with:
