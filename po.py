@@ -1,3 +1,4 @@
+import sys 
 import flet as ft
 import requests
 
@@ -47,17 +48,11 @@ lang_mgr = LanguageManager()
 # =====================================================================
 class AppState:
     def __init__(self):
-        self.user = None  # تخزين بيانات المستخدم المسجل
-        self.base_url = "https://your-api-domain.com" # استبدله برابط السيرفر الفعلي
+        self.user = None  
+        self.base_url = "https://your-api-domain.com" 
 
     def login_api(self, email: str, fullname: str = "", wifi: str = "") -> bool:
         try:
-            # محاكاة لعمل الـ API الأصلي
-            payload = {"email": email, "fullName": fullname, "wifiNetwork": wifi}
-            # res = requests.post(f"{self.base_url}/login", json=payload)
-            # if res.status_code == 200: ...
-            
-            # بيانات تجريبية ناجحة للمحاكاة والتجربة المباشرة
             self.user = {
                 "email": email,
                 "fullName": fullname if fullname else "User Dev",
@@ -69,7 +64,6 @@ class AppState:
             return False
 
     def fetch_sensors_api(self):
-        # محاكاة لجلب بيانات الحساسات
         return {
             "gas": {"reading": 12, "severity": "safe", "messageKey": "gas_ok"},
             "smoke": {"reading": 45, "severity": "warning", "messageKey": "smoke_warn"},
@@ -83,26 +77,29 @@ state = AppState()
 # =====================================================================
 
 def login_view(page: ft.Page) -> ft.View:
-    """صفحة تسجيل الدخول المقابلة لـ Login.tsx"""
-    
-    email_input = ft.TextField(label=lang_mgr.t("email"), icon=ft.Icons.EMAIL, width=340)
-    name_input = ft.TextField(label=lang_mgr.t("fullname"), icon=ft.Icons.PERSON, width=340)
-    wifi_input = ft.TextField(label=lang_mgr.t("wifi"), icon=ft.Icons.WIFI, width=340)
+    email_input = ft.TextField(label=lang_mgr.t("email"), icon=ft.icons.EMAIL, width=340)
+    name_input = ft.TextField(label=lang_mgr.t("fullname"), icon=ft.icons.PERSON, width=340)
+    wifi_input = ft.TextField(label=lang_mgr.t("wifi"), icon=ft.icons.WIFI, width=340)
     
     def handle_login(e):
         if not email_input.value:
-            page.open(ft.SnackBar(ft.Text("Email is required!"), open=True))
+            # تم تحديث طريقة عرض التنبيه هنا للإصدار الجديد
+            page.snack_bar = ft.SnackBar(ft.Text("Email is required!"))
+            page.snack_bar.open = True
+            page.update()
             return
             
         success = state.login_api(email_input.value, name_input.value, wifi_input.value)
         if success:
-            page.go("/dashboard") # الراوتر الحديث في Flet ينتقل للصفحة فوراً
+            page.go("/dashboard") 
         else:
-            page.open(ft.SnackBar(ft.Text("Login Failed"), open=True))
+            page.snack_bar = ft.SnackBar(ft.Text("Login Failed"))
+            page.snack_bar.open = True
+            page.update()
 
     def change_language(e):
         lang_mgr.current_lang = "ar" if lang_mgr.current_lang == "en" else "en"
-        page.go("/login") # إعادة بناء الصفحة لتحديث اللغة والاتجاه
+        page.go("/login") 
 
     return ft.View(
         route="/login",
@@ -110,14 +107,14 @@ def login_view(page: ft.Page) -> ft.View:
             ft.AppBar(
                 title=ft.Text(lang_mgr.t("login")), 
                 actions=[
-                    ft.IconButton(ft.Icons.LANGUAGE, on_click=change_language, tooltip=lang_mgr.t("language"))
+                    ft.IconButton(ft.icons.LANGUAGE, on_click=change_language, tooltip=lang_mgr.t("language"))
                 ]
             ),
             ft.Container(
                 content=ft.Column(
                     controls=[
-                        ft.Icon(ft.Icons.SHIELD, size=50, color=ft.Colors.BLUE),
-                        ft.Text(lang_mgr.t("login"), size=24, weight=ft.FontWeight.BOLD),
+                        ft.Icon(ft.icons.SHIELD, size=50, color=ft.colors.BLUE), 
+                        ft.Text(lang_mgr.t("login"), size=24, weight=ft.FontWeight.BOLD), 
                         email_input,
                         name_input,
                         wifi_input,
@@ -138,23 +135,20 @@ def login_view(page: ft.Page) -> ft.View:
     )
 
 def dashboard_view(page: ft.Page) -> ft.View:
-    """صفحة لوحة التحكم المقابلة لـ Dashboard.tsx (محمية بطلب وجود مستخدم)"""
-    
-    # حماية المسار (Protected Route Context)
     if not state.user:
-        # إذا لم يتم تسجيل الدخول يتم التحويل فوراً لصفحة الدخول
-        page.open(ft.SnackBar(ft.Text("Access Denied. Please Login first."), open=True))
+        page.snack_bar = ft.SnackBar(ft.Text("Access Denied. Please Login first."))
+        page.snack_bar.open = True
+        page.update()
         return login_view(page)
 
     sensor_data = state.fetch_sensors_api()
 
-    # بناء كروت عرض قراءات الحساسات
     def create_sensor_card(title, data):
-        color = ft.Colors.GREEN if data["severity"] == "safe" else ft.Colors.ORANGE
+        color = ft.colors.GREEN if data["severity"] == "safe" else ft.colors.ORANGE
         return ft.Card(
             content=ft.Container(
                 content=ft.Column([
-                    ft.Text(title, size=16, weight=ft.FontWeight.BOLD),
+                    ft.Text(title, size=16, weight=ft.FontWeight.BOLD), 
                     ft.Text(f"Reading: {data['reading']}", size=20),
                     ft.Text(f"Status: {data['severity'].upper()}", color=color)
                 ]),
@@ -167,11 +161,11 @@ def dashboard_view(page: ft.Page) -> ft.View:
         controls=[
             ft.AppBar(
                 title=ft.Text(f"{lang_mgr.t('dashboard')} - {state.user['fullName']}"),
-                leading=ft.IconButton(ft.Icons.ARROW_BACK, on_click=lambda _: page.go("/login"))
+                leading=ft.IconButton(ft.icons.ARROW_BACK, on_click=lambda _: page.go("/login")) 
             ),
             ft.Container(
                 content=ft.Column([
-                    ft.Text("System Status Monitor", size=22, weight=ft.FontWeight.W_600),
+                    ft.Text("System Status Monitor", size=22, weight=ft.FontWeight.W_600), 
                     ft.Row([
                         create_sensor_card("Gas Sensor", sensor_data["gas"]),
                         create_sensor_card("Smoke Sensor", sensor_data["smoke"]),
@@ -189,20 +183,15 @@ def dashboard_view(page: ft.Page) -> ft.View:
 def main(page: ft.Page):
     page.title = "NestSafe App"
     
-    # دالة معالجة تغيير المسارات الديناميكية (توازي عمل Router/Switch في Wouter)
     def route_change(e):
         page.views.clear()
-        
-        # تفعيل اتجاه واجهة المستخدم بناءً على اللغة المحددة RTL / LTR
         page.rtl = (lang_mgr.dir == "rtl")
         
-        # التوجيه بناءً على الرابط الحالي للمتصفح أو التطبيق
         if page.route == "/" or page.route == "/login":
             page.views.append(login_view(page))
         elif page.route == "/dashboard":
             page.views.append(dashboard_view(page))
         else:
-            # صفحة غير موجودة (NotFound 404)
             page.views.append(ft.View(
                 route="/not-found",
                 controls=[ft.AppBar(title=ft.Text("404")), ft.Text("Page Not Found!")]
@@ -210,18 +199,13 @@ def main(page: ft.Page):
             
         page.update()
 
-    # دالة التراجع للخلف في سجل التصفح
     def view_pop(e):
         page.views.pop()
         top_view = page.views[-1]
         page.go(top_view.route)
 
-    # ربط الأحداث بالدوال المسؤولة عنها
     page.on_route_change = route_change
     page.on_view_pop = view_pop
-    
-    # التوجيه المبدئي عند إقلاع التطبيق
     page.go(page.route)
 
-# تشغيل التطبيق كـ Desktop App أو الويب مباشرة
 ft.app(target=main)
